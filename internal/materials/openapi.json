@@ -1,0 +1,233 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Minimal Spoolman Materials",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/materials": {
+      "get": {
+        "operationId": "readMaterials",
+        "summary": "Read visible printer assignments, recent usage and picker choices",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request could not be completed"
+          }
+        },
+        "description": "Return current assignments, tool details, up to ten recent sessions per visible printer, the preferred unit (g or mm), the Spoolman web URL and the spool details used in the picker."
+      }
+    },
+    "/jobs/{job}": {
+      "get": {
+        "operationId": "readConsumption",
+        "summary": "Read usage for a Connect job",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request could not be completed"
+          }
+        },
+        "parameters": [
+          {
+            "name": "job",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "in": "path"
+          }
+        ],
+        "description": "Find the exact Connect UUID among printers visible to this user, including jobs outside the recent activity window."
+      }
+    },
+    "/printers/{id}/selection": {
+      "put": {
+        "operationId": "selectSpool",
+        "summary": "Assign a spool or correct one section",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request could not be completed"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "tool": {
+                    "type": "string"
+                  },
+                  "revision": {
+                    "type": "string"
+                  },
+                  "spool": {
+                    "type": "integer"
+                  },
+                  "cell": {
+                    "type": "string"
+                  },
+                  "next": {
+                    "type": "boolean"
+                  },
+                  "loading": {
+                    "type": "boolean",
+                    "description": "Stage an accepted load until the tool reports its new filament."
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "tool",
+                  "revision",
+                  "spool"
+                ]
+              }
+            }
+          }
+        },
+        "description": "Provide the current tool or usage cell revision. A spool ID of zero clears attribution. Use next for a new section. A manual tool selection lasts until the reported tag changes."
+      }
+    },
+    "/printers/{id}/review": {
+      "post": {
+        "operationId": "reviewTransfer",
+        "summary": "Resolve a Spoolman update after verifying it",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request could not be completed"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "attempt": {
+                    "type": "string"
+                  },
+                  "applied": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "required": [
+                  "attempt",
+                  "applied"
+                ]
+              }
+            }
+          }
+        },
+        "description": "Report whether the pending operation reached Spoolman. Both printer operation and extension configuration permissions are required."
+      }
+    },
+    "/printers/{id}/activity": {
+      "get": {
+        "operationId": "readActivity",
+        "summary": "Page through filament use on one printer",
+        "description": "Use the last run ID as the before cursor. Filter idle sessions or usage awaiting attribution or reconciliation.",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "in": "path"
+          },
+          {
+            "name": "before",
+            "schema": {
+              "type": "string"
+            },
+            "in": "query"
+          },
+          {
+            "name": "filter",
+            "schema": {
+              "type": "string"
+            },
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request could not be completed"
+          }
+        }
+      }
+    }
+  }
+}

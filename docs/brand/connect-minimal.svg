@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="212" height="32" viewBox="0 0 212 32" role="img" aria-labelledby="brand">
+  <title id="brand">Connect Minimal</title>
+  <style>
+    text { fill: #202327; font: 20px Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: -.6px }
+    @media (prefers-color-scheme: dark) { text { fill: #f1f3f5 } }
+  </style>
+  <g stroke="#fa6831" stroke-linecap="round" stroke-width="3" fill="none">
+    <path d="M13 6h-1a10 10 0 0 0 0 20h1M19 6h1a10 10 0 0 1 0 20h-1M11 16h10"/>
+  </g>
+  <text x="41" y="23"><tspan font-weight="700">Connect</tspan> Minimal</text>
+</svg>

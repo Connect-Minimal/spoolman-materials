@@ -1,0 +1,82 @@
+name: Release
+
+on:
+  release:
+    types: [published]
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.event.release.id }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.repository == 'Connect-Minimal/spoolman-materials'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+
+  marketplace:
+    name: Submit to Prusa
+    needs: check
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    uses: prusa3d/prusa-connect-marketplace-publish/.github/workflows/publish.yml@56dae34cf597f36239b0fefea87d07de0c91d236 # v1.0.2
+    with:
+      environment: release
+      node-version: '24'
+      bundle-command: npm --prefix ui ci --ignore-scripts && npm --prefix ui run build
+      bundle-output: dist
+    secrets:
+      PRUSA_CONNECT_EXTENSION_SIGNING_KEY: ${{ secrets.PRUSA_CONNECT_EXTENSION_SIGNING_KEY }}
+
+  attach:
+    name: Attach verified package to GitHub release
+    needs: marketplace
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: src
+          persist-credentials: false
+      # Prusa exposes the archive digest and the two build artifacts. Reuse
+      # those exact files so no project code runs in the signing job.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: program
+          path: program
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: bundle
+          path: bundle
+      - name: Assemble the same files as the marketplace builder
+        run: |
+          mkdir release
+          cp src/module.yaml src/README.md src/LICENSE release/
+          install -m 755 program/minimal-spoolman-materials_* release/
+          cp -R bundle/ui release/ui
+      - name: Reproduce the signed archive without resubmitting
+        id: package
+        uses: prusa3d/prusa-connect-marketplace-publish@56dae34cf597f36239b0fefea87d07de0c91d236 # v1.0.2
+        with:
+          path: release
+          module-dir: src
+          private-key: ${{ secrets.PRUSA_CONNECT_EXTENSION_SIGNING_KEY }}
+          dry-run: true
+          attest: false
+      - name: Verify and attach the signed archive
+        env:
+          ARCHIVE: ${{ steps.package.outputs.archive }}
+          EXPECTED: ${{ needs.marketplace.outputs.sha256 }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test -n "$EXPECTED"
+          printf '%s  %s\n' "$EXPECTED" "$ARCHIVE" | shasum -a 256 -c
+          gh release upload "$GITHUB_REF_NAME" "$ARCHIVE" --repo "$GITHUB_REPOSITORY"
