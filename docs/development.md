@@ -17,7 +17,7 @@ make build
 Use a separate demo configuration with simulated printers and a disposable Spoolman server. Review the permissions in [module.yaml](../module.yaml) and substitute your demo configuration path.
 
 ```sh
-prusa-connect module add spoolman-materials.connect-minimal.nebhale.com@0.1.0 \
+prusa-connect module add spoolman-materials.connect-minimal.nebhale.com@0.1.1 \
   -config /path/to/demo.yaml -from "$PWD/dist" -approve -database sqlite
 ```
 
@@ -91,7 +91,7 @@ For Svelte updates, open the printer card, header, **Spools** and a job in the t
 
 ## Release
 
-Keep the development version at `0.1.0` until release preparation. PCL’s installer restarts the extension when reinstalling the same version. Verify the deployed files against the build checksums and reload the printer page to pick up new JavaScript. PCL keys its entry import by module version, so an already open page can keep running the previous code.
+Keep the version unchanged between releases. PCL’s installer restarts the extension when reinstalling the same version. Verify the deployed files against the build checksums and reload the printer page to pick up new JavaScript. PCL keys its entry import by module version, so an already open page can keep running the previous code.
 
 **Known checkout issue.** Prusa’s verified builder at `v1.0.2` uses checkout v5, which fails on this SHA-256 repository. Until the builder includes [SHA-256 support](https://github.com/prusa3d/prusa-connect-marketplace-publish/pull/1) and the workflow pins that revision, expect the GitHub release to have no attached package and no marketplace submission. Use the [local build](#build-and-install-locally) for testing.
 

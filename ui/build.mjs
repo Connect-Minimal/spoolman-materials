@@ -42,7 +42,14 @@ for (const [source, target] of [
   if (result.warnings.length) throw new Error(result.warnings.map((w) => w.message).join('\n'));
   // PCL beta.4's Svelte 5.57.2 runtime initializes DOM operations on mount.
   // Omit only the newer compiler's redundant side-effect import.
-  const js = result.js.code.replace(/^import 'svelte\/internal\/init-operations';\n/, '');
+  const js = result.js.code
+    .replace(/^import 'svelte\/internal\/init-operations';\n/, '')
+    // Svelte 5.63.1 uses set_property, which PCL beta.4 doesn't export.
+    // Restore the previous compiler's native button.disabled assignment.
+    .replace(/^(\s*)\$\.set_property\((button(?:_\d+)?), 'disabled', (.+)\);$/gm, '$1$2.disabled = $3;');
+  if (js.includes('$.set_property')) {
+    throw new Error(`Unsupported PCL runtime helper in ${source}: set_property`);
+  }
   // PCL beta.4 exposes a limited Svelte import map. A new compiler can
   // silently add runtime imports that would break every slot at load time.
   for (const [, name] of js.matchAll(/import [^;]*?['"](svelte[^'"]*)['"]/g)) {

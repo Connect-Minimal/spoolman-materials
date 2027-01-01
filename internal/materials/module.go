@@ -18,7 +18,7 @@ import (
 )
 
 const (
-	moduleVersion = "0.1.0"
+	moduleVersion = "0.1.1"
 	moduleName    = "minimal-spoolman-materials"
 )
 
