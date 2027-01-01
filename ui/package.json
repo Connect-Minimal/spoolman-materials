@@ -1,0 +1,12 @@
+{
+  "name": "minimal-spoolman-materials-ui",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "svelte": "5.63.0"
+  }
+}

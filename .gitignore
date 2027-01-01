@@ -32,3 +32,10 @@ go.work.sum
 # Editor/IDE
 # .idea/
 # .vscode/
+
+# Local builds
+/ui/node_modules/
+/dist/
+/minimal-spoolman-materials
+# Default output of go build . follows the module path.
+/spoolman-materials.connect-minimal.nebhale.com

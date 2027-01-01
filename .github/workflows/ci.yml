@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  check:
+    name: Check, test and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Release checks need the default branch history for the ancestry test.
+          fetch-depth: ${{ github.event_name == 'release' && '0' || '1' }}
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+
+      - name: Check version and release commit
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          version=$(yq -er '.version' module.yaml)
+          api_version=$(jq -er '.info.version' internal/materials/openapi.json)
+          go_version=$(awk '$1 == "moduleVersion" && $2 == "=" {gsub(/"/, "", $3); print $3}' internal/materials/module.go)
+          if [[ "$version" != "$api_version" || "$version" != "$go_version" ]]; then
+            echo "::error::Versions must match in module.yaml, module.go and openapi.json."
+            exit 1
+          fi
+          if [[ "$GITHUB_EVENT_NAME" == release ]]; then
+            if [[ "$GITHUB_REF" != "refs/tags/v$version" ]]; then
+              echo "::error::Publish a GitHub release tagged v$version."
+              exit 1
+            fi
+            if ! git merge-base --is-ancestor "$GITHUB_SHA" "refs/remotes/origin/$DEFAULT_BRANCH"; then
+              echo "::error::The release commit must be on the default branch."
+              exit 1
+            fi
+          fi
+
+      - name: Check formatting and dependencies
+        run: |
+          gofmt -l . | tee "$RUNNER_TEMP/gofmt.txt"
+          test ! -s "$RUNNER_TEMP/gofmt.txt"
+          go mod tidy -diff
+          go mod verify
+          npm --prefix ui ci --ignore-scripts
+      - name: Test Go and browser code
+        run: |
+          go vet ./...
+          make test
+      - name: Build and verify the local package
+        run: |
+          make build
+          cd dist
+          shasum -a 256 -c checksums.txt

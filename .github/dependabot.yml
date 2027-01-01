@@ -1,0 +1,32 @@
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: daily
+      time: "03:00"
+      timezone: America/Los_Angeles
+    groups:
+      go-compatible:
+        update-types: [minor, patch]
+    open-pull-requests-limit: 5
+  - package-ecosystem: npm
+    directory: /ui
+    schedule:
+      interval: daily
+      time: "03:00"
+      timezone: America/Los_Angeles
+    groups:
+      frontend-compatible:
+        update-types: [minor, patch]
+    open-pull-requests-limit: 5
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: daily
+      time: "03:00"
+      timezone: America/Los_Angeles
+    groups:
+      actions-compatible:
+        update-types: [minor, patch]
+    open-pull-requests-limit: 5

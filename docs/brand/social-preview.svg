@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="title">
+  <title id="title">Minimal Spoolman Materials</title>
+  <rect width="1280" height="640" fill="#202327"/>
+  <g transform="translate(780 104) scale(9)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+    <path stroke="#f1f3f5" stroke-width="4" d="M21 40a17 17 0 1 1 13.8-7.1M26 23a5 5 0 1 1-10 0 5 5 0 0 1 10 0Z"/>
+    <path stroke="#fa6831" stroke-width="3.5" d="M29 15.5a11 11 0 1 0-8 18.5c9 0 8 7 16 7h6"/>
+  </g>
+  <g font-family="Helvetica Neue, Helvetica, Arial, sans-serif" fill="#f1f3f5">
+    <g transform="translate(86 94) scale(1.1)">
+      <path d="M13 6h-1a10 10 0 0 0 0 20h1M19 6h1a10 10 0 0 1 0 20h-1M11 16h10" transform="scale(1.5)" stroke="#fa6831" stroke-width="3" stroke-linecap="round" fill="none"/>
+      <text x="62" y="35" font-size="32" letter-spacing="-0.8"><tspan font-weight="bold">Connect</tspan> Minimal</text>
+    </g>
+    <g font-size="104" font-weight="bold" letter-spacing="-3">
+      <text x="81" y="308">Spoolman</text>
+      <text x="81" y="412">Materials</text>
+    </g>
+    <text x="88" y="526" fill="#bdc0c4" font-size="35" letter-spacing="-0.6">for Prusa Connect Local</text>
+  </g>
+</svg>
