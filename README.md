@@ -2,14 +2,16 @@
 
 # <img src="docs/brand/icon.png" alt="" width="32" align="absmiddle"> Minimal Spoolman Materials
 
-Track how much filament each print uses in **Prusa Connect Local**. Choose a spool for each tool or MMU slot and the extension deducts usage from [Spoolman](https://github.com/Donkie/Spoolman) as you print.
+Track how much filament each print uses in **Prusa Connect Local**. The extension updates each spool’s balance in [Spoolman](https://github.com/Donkie/Spoolman) as you print.
+
+When you load a spool and your printer reads its OpenPrintTag, the extension selects the matching spool automatically. You only need to [register the NFC tag](#register-a-tagged-spool) once in Spoolman.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/header-dark.png">
   <img src="docs/screenshots/header-light.png" alt="CORE One printer page with a square swatch beside Extruder, PLA and 513 g remaining">
 </picture>
 
-Select the **square swatch** on the printer page or card to choose a spool. Open **Spools** to see what’s loaded or follow a spool’s name to its record in Spoolman.
+To choose a spool manually, select the **square swatch** for a tool or MMU slot on the printer page or card. Open **Spools** to see what’s loaded or follow a spool’s name to its record in Spoolman.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/idle-dark.png">
@@ -31,7 +33,7 @@ When the printer asks you to **Replace filament**, a new section starts. If the 
 
 1. Open **Settings → Extensions → Minimal Spoolman Materials**. Enter a **Spoolman URL** the server and your browser can reach, such as `http://spoolman.local:7912`.
 2. **Update Spoolman inventory** is on by default. Disable other trackers that deduct filament for this printer, or turn this setting off for a preview. Save and reload.
-3. Open **Spools** and select **Assign** beside a loaded tool. Search by name, material, location or spool number, such as `#2`.
+3. Open **Spools** to check what’s loaded. If a tool needs a spool, select **Assign** and search by name, material, location or spool number, such as `#2`.
 
 Preview usage stays separate and never changes Spoolman balances. **Unload** still operates the printer.
 
