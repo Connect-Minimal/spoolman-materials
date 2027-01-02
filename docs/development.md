@@ -69,7 +69,7 @@ The extension recommends a 64 MiB memory budget. It reads the Spoolman array one
 
 [Spoolman](../internal/materials/spoolman.go) converts signed lengths using that spool’s filament properties. Editing those properties later can affect gram conversions. A correction is two independent writes, so balances can temporarily disagree. Spoolman clamps used weight at zero. Use one inventory writer per printer. The extension sends only inventory reads and signed lengths addressed by spool ID. It refuses redirects, credentials embedded in URLs, query strings, fragments and ports outside 80, 443, 7912 and 8000.
 
-For an uncertain write, open the affected entry in **Jobs** or **Filament use between prints**. Check the indicated spool, direction and length in Spoolman before acting. An administrator can select **Already applied** to record the transfer locally or **Not applied** to let the worker reconcile the outstanding amount. Measurements continue while the entry awaits review.
+For an uncertain write, open the affected entry in **Jobs** or **Filament Use Between Prints**. Check the indicated spool, direction and length in Spoolman before acting. An administrator can select **Already applied** to record the transfer locally or **Not applied** to let the worker reconcile the outstanding amount. Measurements continue while the entry awaits review.
 
 ## Access and placement
 

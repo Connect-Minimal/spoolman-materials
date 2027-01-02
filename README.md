@@ -18,7 +18,7 @@ To choose a spool manually, select the **square swatch** for a tool or MMU slot 
   <img src="docs/screenshots/idle-light.png" alt="Spools tab showing Galaxy Black loaded and two entries between prints, one awaiting assignment">
 </picture>
 
-Loading and purging appear under **Filament use between prints**. Select an entry to assign it or correct it without changing the loaded spool. Unassigned lengths appear in millimeters.
+Loading and purging appear under **Filament Use Between Prints**. Select an entry to assign it or correct it without changing the loaded spool. Unassigned lengths appear in millimeters.
 
 Open a print in **Jobs** to see usage by tool and section. Select a section to correct the spool, even during a print. The extension credits the original spool and deducts the same length from the replacement.
 

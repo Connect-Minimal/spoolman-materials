@@ -71,7 +71,7 @@ ui:
         title: Filament
     job_section:
       - id: consumption
-        title: Filament use
+        title: Filament Use
     print_section:
       - id: spools
         title: Spools

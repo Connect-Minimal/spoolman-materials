@@ -40,7 +40,7 @@
   "source.uid": "Detected via NFC",
   "source.unknown": "Unrecognized NFC tag. Register the chip’s serial number in Spoolman or select a spool manually.",
   "source.conflict": "This NFC tag matches multiple spools. Check their tags in Spoolman or select a spool manually.",
-  "betweenUsage": "Filament use between prints",
+  "betweenUsage": "Filament Use Between Prints",
   "between": "Between prints",
   "loadingUsage": "Reading filament use…",
   "noUsage": "No filament use recorded here.",
