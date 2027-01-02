@@ -17,7 +17,7 @@ make build
 Use a separate demo configuration with simulated printers and a disposable Spoolman server. Review the permissions in [module.yaml](../module.yaml) and substitute your demo configuration path.
 
 ```sh
-prusa-connect module add spoolman-materials.connect-minimal.nebhale.com@0.1.2 \
+prusa-connect module add spoolman-materials.connect-minimal.nebhale.com@0.1.3 \
   -config /path/to/demo.yaml -from "$PWD/dist" -approve -database sqlite
 ```
 
