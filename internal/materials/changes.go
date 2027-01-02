@@ -142,6 +142,7 @@ type cell struct {
 	Pending      int64  `json:"pending"`
 	Attempt      string `json:"attempt,omitempty"`
 	Sending      bool   `json:"sending,omitempty"`
+	SlowWrite    bool   `json:"slowWrite,omitempty"`
 }
 
 type transfer struct {
@@ -194,6 +195,7 @@ func (l *ledger) stopSending(attempt string) {
 	defer l.mu.Unlock()
 	if l.sending == attempt {
 		l.sending = ""
+		l.slowWrite = false
 	}
 }
 
@@ -224,13 +226,27 @@ func (l *ledger) settle(ctx context.Context, device, attempt string, applied boo
 	})
 }
 
-func (l *ledger) flush(ctx context.Context, s *spoolman) (bool, error) {
+func (l *ledger) flush(ctx context.Context, s *spoolman, notify func()) (bool, error) {
 	t, err := l.claim(ctx)
 	if err != nil || t.id == "" {
 		return false, err
 	}
 	defer l.stopSending(t.attempt)
-	if err = s.use(ctx, t.spool, t.amount); err != nil {
+	// Time the request itself, excluding the wait for the next batch.
+	// Wake idle views only if this attempt is still in flight.
+	timer := time.AfterFunc(2*time.Second, func() {
+		l.mu.Lock()
+		if l.sending != t.attempt {
+			l.mu.Unlock()
+			return
+		}
+		l.slowWrite = true
+		l.mu.Unlock()
+		notify()
+	})
+	err = s.use(ctx, t.spool, t.amount)
+	timer.Stop()
+	if err != nil {
 		return true, err
 	}
 	return true, l.settle(ctx, "", t.attempt, true)

@@ -19,11 +19,12 @@ import (
 var migrations embed.FS
 
 type ledger struct {
-	db      *sql.DB
-	scope   string
-	live    bool
-	mu      sync.Mutex
-	sending string
+	db        *sql.DB
+	scope     string
+	live      bool
+	mu        sync.Mutex
+	sending   string
+	slowWrite bool
 }
 
 func open(ctx context.Context, grant wirerpc.DatabaseGrant, account string, live bool) (*ledger, *wirerpc.DatabaseState, error) {
