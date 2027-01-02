@@ -24,7 +24,7 @@ require:
   core-access.check: "*"
 needs:
   database: true
-  memory_mib: 128
+  memory_mib: 64
 permissions:
   - observe
 checks:

@@ -100,30 +100,30 @@ func claim(index map[string]int, tag string, id int) {
 	index[tag] = id
 }
 
-func index(records []record) inventory {
-	i := inventory{Spools: map[int]spool{}, derived: map[string]int{}}
-	for _, r := range records {
-		if r.ID <= 0 {
-			continue
-		}
-		f := r.Filament
-		initial := r.Initial
-		if initial == nil {
-			initial = f.Weight
-		}
-		i.Spools[r.ID] = spool{
-			ID: r.ID, Name: f.Name, Vendor: f.Vendor.Name, Material: f.Material, Color: f.Color,
-			Location: r.Location, Remaining: r.Remaining, Initial: initial, Density: f.Density,
-			Diameter: f.Diameter, Archived: r.Archived,
-		}
-		if r.Archived {
-			continue
-		}
-		for _, t := range r.Tags {
-			claim(i.derived, derive(t.UID), r.ID)
-		}
+func newInventory() inventory {
+	return inventory{Spools: map[int]spool{}, derived: map[string]int{}}
+}
+
+func (i inventory) add(r record) {
+	if r.ID <= 0 {
+		return
 	}
-	return i
+	f := r.Filament
+	initial := r.Initial
+	if initial == nil {
+		initial = f.Weight
+	}
+	i.Spools[r.ID] = spool{
+		ID: r.ID, Name: f.Name, Vendor: f.Vendor.Name, Material: f.Material, Color: f.Color,
+		Location: r.Location, Remaining: r.Remaining, Initial: initial, Density: f.Density,
+		Diameter: f.Diameter, Archived: r.Archived,
+	}
+	if r.Archived {
+		return
+	}
+	for _, t := range r.Tags {
+		claim(i.derived, derive(t.UID), r.ID)
+	}
 }
 
 func (i inventory) resolve(tag string) (int, string) {
@@ -165,6 +165,8 @@ func connect(address string) (*spoolman, error) {
 	}}, nil
 }
 
+var errInventory = errors.New("cannot read spool inventory")
+
 func (s *spoolman) list(ctx context.Context) (inventory, error) {
 	req, err := http.NewRequestWithContext(ctx, "GET", s.base+"/spool?allow_archived=true", nil)
 	if err != nil {
@@ -175,11 +177,28 @@ func (s *spoolman) list(ctx context.Context) (inventory, error) {
 		return inventory{}, err
 	}
 	defer res.Body.Close()
-	var all []record
-	if res.StatusCode != 200 || json.NewDecoder(io.LimitReader(res.Body, 32<<20)).Decode(&all) != nil || all == nil {
-		return inventory{}, errors.New("cannot read spool inventory")
+	if res.StatusCode != http.StatusOK {
+		return inventory{}, errInventory
 	}
-	return index(all), nil
+
+	// Build the next snapshot one spool at a time. Only a complete array
+	// can replace the inventory used for tag matching and reconciliation.
+	d := json.NewDecoder(io.LimitReader(res.Body, 32<<20))
+	if tok, err := d.Token(); err != nil || tok != json.Delim('[') {
+		return inventory{}, errInventory
+	}
+	next := newInventory()
+	for d.More() {
+		var r record
+		if err := d.Decode(&r); err != nil {
+			return inventory{}, errInventory
+		}
+		next.add(r)
+	}
+	if tok, err := d.Token(); err != nil || tok != json.Delim(']') {
+		return inventory{}, errInventory
+	}
+	return next, nil
 }
 
 // Spoolman's /use adds a signed length. A timeout or lost reply may

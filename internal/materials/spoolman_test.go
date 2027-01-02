@@ -7,10 +7,19 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"testing/iotest"
 )
 
 // OpenPrintTag specification, tests/encode_decode/01_info.yaml.
 const galaxy = "bf63e92d-9ca5-53d7-9fab-ffdd0240c585"
+
+func index(records []record) inventory {
+	i := newInventory()
+	for _, r := range records {
+		i.add(r)
+	}
+	return i
+}
 
 func TestIdentity(t *testing.T) {
 	for _, uid := range []string{"E0040108662F6FBC", "bc:6f:2f:66:08:01:04:e0"} {
@@ -75,6 +84,60 @@ func TestSpoolman(t *testing.T) {
 		t.Fatal(i)
 	}
 	check(t, s.use(t.Context(), 12, -5125))
+}
+
+func readSpools(t *testing.T, body io.Reader) (inventory, error) {
+	t.Helper()
+	s, err := connect("http://spoolman:7912")
+	check(t, err)
+	s.client.Transport = transport(func(r *http.Request) (*http.Response, error) {
+		if r.URL.Query().Get("allow_archived") != "true" {
+			t.Fatal("missing archived spools")
+		}
+		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(body)}, nil
+	})
+	return s.list(t.Context())
+}
+
+func TestStreamInventory(t *testing.T) {
+	const body = `[
+		{"id":1,"archived":true,"tags":[{"uid":"E0040108662F6FBC"}]},
+		{"id":2,"filament":{"weight":750},"tags":[{"uid":"E0040108662F6FBC"}]},
+		{"id":3}
+	]`
+	inv, err := readSpools(t, iotest.OneByteReader(strings.NewReader(body)))
+	check(t, err)
+	if len(inv.Spools) != 3 || inv.available(1) || !inv.available(2) {
+		t.Fatal(inv.Spools)
+	}
+	if weight := inv.Spools[2].Initial; weight == nil || *weight != 750 || inv.Spools[3].Initial != nil {
+		t.Fatal(inv.Spools)
+	}
+	if id, source := inv.resolve(galaxy); id != 2 || source != "uid" {
+		t.Fatal(id, source)
+	}
+	empty, err := readSpools(t, strings.NewReader("[]"))
+	check(t, err)
+	if empty.Spools == nil || len(empty.Spools) != 0 {
+		t.Fatal(empty.Spools)
+	}
+}
+
+func TestRejectIncompleteInventory(t *testing.T) {
+	for _, body := range []string{"", "null", "{}", `[{"id":1}`, `[{"id":1},]`, `[{"id":1},{"id":"bad"}]`} {
+		inv, err := readSpools(t, strings.NewReader(body))
+		if err == nil || len(inv.Spools) != 0 {
+			t.Errorf("accepted %q: %+v, %v", body, inv, err)
+		}
+	}
+}
+
+func TestStopReadingAtInvalidSpool(t *testing.T) {
+	tail := strings.NewReader(`{"id":2}]`)
+	_, err := readSpools(t, io.MultiReader(strings.NewReader(`[{"id":"bad"},`), tail))
+	if err == nil || int64(tail.Len()) != tail.Size() {
+		t.Fatal("expected to reject the first spool without reading the next one")
+	}
 }
 
 func TestPhysicalSpoolCapacity(t *testing.T) {
