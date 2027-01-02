@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 	"testing/iotest"
+	"testing/synctest"
+	"time"
 )
 
 // OpenPrintTag specification, tests/encode_decode/01_info.yaml.
@@ -153,6 +155,52 @@ func TestPhysicalSpoolCapacity(t *testing.T) {
 	}
 }
 
+func TestSlowWriteIndicator(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		h := start(t)
+		h.record(0, 0)
+		h.choose(1)
+		h.record(10, 0)
+		remote, err := connect("http://spoolman:7912")
+		check(t, err)
+		a := service{notify: make(chan struct{}, 1)}
+		usage := func() cell { return h.view("").Runs[0].Cells[0] }
+		time.Sleep(5 * time.Second)
+		if c := usage(); c.Sending || c.SlowWrite {
+			t.Fatalf("queued usage shown as a write: %+v", c)
+		}
+		slow := true
+		remote.client.Transport = transport(func(*http.Request) (*http.Response, error) {
+			time.Sleep(1500 * time.Millisecond)
+			if c := usage(); !c.Sending || c.SlowWrite || len(a.notify) != 0 {
+				t.Fatalf("early update: %+v", c)
+			}
+			if slow {
+				time.Sleep(500 * time.Millisecond)
+				synctest.Wait()
+				if c := usage(); !c.Sending || !c.SlowWrite || len(a.notify) != 1 {
+					t.Fatalf("missing slow write update: %+v", c)
+				}
+			}
+			return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"id":1}`))}, nil
+		})
+		_, err = h.flush(t.Context(), remote, a.signal)
+		check(t, err)
+		if c := usage(); c.Sending || c.SlowWrite || c.Applied != c.Measured {
+			t.Fatalf("completed write still visible: %+v", c)
+		}
+		<-a.notify
+		slow = false
+		h.record(20, 0)
+		_, err = h.flush(t.Context(), remote, a.signal)
+		check(t, err)
+		time.Sleep(time.Second)
+		if len(a.notify) != 0 {
+			t.Fatal("quick write triggered a delayed update")
+		}
+	})
+}
+
 func TestMidPrintToolChangeReconcilesCurrentSection(t *testing.T) {
 	h := start(t)
 	h.s.printing, h.s.job = true, "job"
@@ -196,7 +244,7 @@ func TestMidPrintToolChangeReconcilesCurrentSection(t *testing.T) {
 			reply := fmt.Sprintf(`{"id":%d}`, want.spool)
 			return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(reply))}, nil
 		})
-		sent, err := h.flush(t.Context(), remote)
+		sent, err := h.flush(t.Context(), remote, func() {})
 		check(t, err)
 		if !sent {
 			t.Fatalf("missing transfer %+v", want)

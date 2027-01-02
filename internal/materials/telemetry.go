@@ -245,7 +245,7 @@ func (a *service) send(ctx context.Context) {
 			continue
 		}
 		for n := 0; n < 64; n++ {
-			more, err := a.ledger.flush(ctx, a.remote)
+			more, err := a.ledger.flush(ctx, a.remote, a.signal)
 			if more {
 				a.signal()
 			}

@@ -47,7 +47,7 @@
                   {const live = $derived(active && run.printing && n === run.section)}
                   {const empty = $derived(live && printer.tools.some(p => p.tool === tool && isEmpty(p)))}
                   {const review = $derived(data.live && c.pending && !c.sending)}
-                  {const syncing = $derived(data.live && !review && (c.spool !== c.charged || (c.spool && c.applied !== c.um)))}
+                  {const syncing = $derived(data.live && c.sending && c.slowWrite)}
                   <button type="button" class="cell" disabled={!mayEdit(printer.id) || empty} aria-haspopup="dialog"
                     title={empty ? t('emptyTool') : syncing ? t('sync') : undefined}
                     onclick={() => editor = { deviceId: printer.id, target: c, editingCell: true, live, title }}>
@@ -61,7 +61,14 @@
                       {/if}
                     </span>
                     <span class="num">{total([c])}</span>
-                    <span class={{ chevron:true, syncing }} aria-hidden="true">⌄</span>
+                    <span class={{ chevron:true, syncing }} aria-hidden="true">⌄
+                      {#if syncing}
+                        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
+                          <circle cx="8" cy="8" r="6" opacity=".3" />
+                          <circle class="spinner" cx="8" cy="8" r="6" pathLength="100" stroke-dasharray="25 25" stroke-linecap="round" />
+                        </svg>
+                      {/if}
+                    </span>
                   </button>
                   {#if review}
                     <div class="review">
@@ -122,18 +129,12 @@
   small,.chevron { font-size:.77rem; color:var(--muted-foreground); }
   .review { padding:.5rem; font-size:.8rem; }
   .review button { padding:.35rem .55rem; border:1px solid var(--border); border-radius:.4rem; }
-  /* Keep the chevron's footprint and skip the spinner for quick writes. */
-  .syncing { position:relative; animation:hide-chevron 0s 1s forwards; }
-  .syncing::after {
-    content:''; position:absolute; inset:0; margin:auto; width:.7rem; height:.7rem;
-    border:1.5px solid var(--muted-foreground); border-top-color:transparent; border-radius:50%;
-    animation:show-spinner 0s 1s backwards, spin .9s linear 1s infinite;
-  }
-  @keyframes hide-chevron { to { color:transparent; } }
-  @keyframes show-spinner { from { opacity:0; } }
-  @keyframes spin { to { transform:rotate(1turn); } }
-  @media (prefers-reduced-motion:reduce) {
-    .syncing::after { animation-name:show-spinner; }
+  /* Keep the chevron's footprint and move two opposite arcs around a fixed ring. */
+  .syncing { position:relative; display:grid; place-items:center; color:transparent; }
+  .syncing svg { position:absolute; color:var(--muted-foreground); }
+  @keyframes spin { to { stroke-dashoffset:-100; } }
+  @media (prefers-reduced-motion:no-preference) {
+    .spinner { animation:spin .9s linear infinite; }
   }
   .section { display:none; }
 

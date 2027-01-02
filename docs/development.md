@@ -65,6 +65,8 @@ The SDK opens and migrates a private SQLite or PostgreSQL database. The schema h
 
 Every five seconds, or after a correction, [reconciliation](../internal/materials/changes.go) compares the measured and applied lengths. It records the exact spool, signed length and attempt ID before calling `PUT /api/v1/spool/{id}/use`. A correction credits the original first and then charges the desired spool. A later change during either request is reconciled against the confirmed result. A failed request or crash with an outstanding attempt leaves it for review. A failed inventory read pauses new writes. The worker refreshes inventory every 30 seconds.
 
+The usage spinner appears only when an individual Spoolman write has been in flight for two seconds. Time spent waiting for the next reconciliation cycle is excluded. The worker signals the UI at that threshold so a slow write is visible even without new printer readings.
+
 The extension recommends a 64 MiB memory budget. It reads the Spoolman array one record at a time and builds a new inventory alongside the current one. An incomplete array, including one cut off by the 32 MiB input limit, leaves the current inventory in place.
 
 [Spoolman](../internal/materials/spoolman.go) converts signed lengths using that spool’s filament properties. Editing those properties later can affect gram conversions. A correction is two independent writes, so balances can temporarily disagree. Spoolman clamps used weight at zero. Use one inventory writer per printer. The extension sends only inventory reads and signed lengths addressed by spool ID. It refuses redirects, credentials embedded in URLs, query strings, fragments and ports outside 80, 443, 7912 and 8000.

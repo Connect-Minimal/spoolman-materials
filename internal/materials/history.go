@@ -99,6 +99,7 @@ func (l *ledger) page(ctx context.Context, device, job string, limit int, visibl
 			}
 			if c.ID != "" {
 				c.Sending = c.Attempt != "" && c.Attempt == l.sending
+				c.SlowWrite = c.Sending && l.slowWrite
 				last := &d.Runs[len(d.Runs)-1]
 				last.Cells = append(last.Cells, c)
 			}
